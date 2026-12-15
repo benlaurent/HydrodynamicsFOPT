@@ -50,7 +50,7 @@ class EntropyNLTE(EntropyBase):
         self.L = L
 
     def sigmaSingleDOF(self, i: int, matching: MatchingResult) -> float:
-        """
+        r"""
         Computes the entropy fraction sigma in the NLTE limit.
         See Eqs. (???) and (???) of 26xx.xxxxx.
 

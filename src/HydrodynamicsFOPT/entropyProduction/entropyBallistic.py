@@ -42,7 +42,7 @@ class EntropyBallistic(EntropyBase):
         super().__init__(massesSymmetricPhase, massesBrokenPhase, dofs, statistics, Tn, gstar, cs2)
 
     def sigmaSingleDOF(self, i: int, matching: MatchingResult) -> float:
-        """
+        r"""
         Computes the entropy fraction sigma in the ballistic limit.
         See Eqs. (???) and (???) of 26xx.xxxxx.
 

@@ -61,7 +61,7 @@ class EntropyInterpolated(EntropyBase):
         self.interpolateTotal = interpolateTotal
 
     def sigma(self, matching: MatchingResult) -> float:
-        """
+        r"""
         Computes the interpolation of the entropy fraction sigma
         between the NLTE and ballistic limit.
         See Eqs. (???) and (???) of 26xx.xxxxx.
@@ -82,7 +82,7 @@ class EntropyInterpolated(EntropyBase):
         return sigma
 
     def sigmaSingleDOF(self, i: int, matching: MatchingResult) -> float:
-        """
+        r"""
         Computes the entropy fraction sigma for a single DOF corresponding to
         the index i, interpolated between the NLTE and ballistic limits.
         See Eqs. (???) of 26xx.xxxxx.

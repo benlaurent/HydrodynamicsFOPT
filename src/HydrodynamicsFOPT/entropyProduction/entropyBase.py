@@ -73,7 +73,7 @@ class EntropyBase(ABC):
                 raise ValueError('statistic must only contain 1 or -1.')
     
     def __call__(self, matching: MatchingResult) -> float:
-        """
+        r"""
         Computes the entropy fraction sigma by calling the function sigma().
 
         Parameters
@@ -84,7 +84,7 @@ class EntropyBase(ABC):
         return self.sigma(matching)
 
     def sigma(self, matching: MatchingResult) -> float:
-        """
+        r"""
         Computes the entropy fraction sigma. See Eqs. (???) of 26xx.xxxxx.
 
         Parameters
@@ -96,7 +96,7 @@ class EntropyBase(ABC):
 
     @abstractmethod
     def sigmaSingleDOF(self, i: int, matching: MatchingResult) -> float:
-        """
+        r"""
         Computes the entropy fraction sigma for a single DOF corresponding to 
         the index i. See Eqs. (???) of 26xx.xxxxx.
         Must be implemented by the subclasses.
