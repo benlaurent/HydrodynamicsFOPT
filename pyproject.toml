@@ -5,18 +5,32 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "HydrodynamicsFOPT"
 version = "0.1.0"
-description = "Module for solving hydrodynamics equation during a first-order phase transition"
+description = "Hydrodynamics and bubble wall velocity of cosmological first-order phase transitions"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
     { name = "Benoit Laurent", email = "blaurent@perimeterinstitute.ca" },
+]
+
+keywords = ["phase transition", "bubble wall", "wall velocity", "hydrodynamics", "cosmology"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
 ]
 
 dependencies = [
     "numpy>=1.22",
     "scipy>=1.10",
 ]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
+wallgo = ["WallGo"]
+all = ["matplotlib>=3.7", "WallGo"]
 
 [project.urls]
 Homepage = "https://github.com/benoitlaurent96/HydrodynamicsFOPT"

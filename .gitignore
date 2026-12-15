@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------
-#  Global ignore file for pdesolver Python project
+#  Ignore file for the HydrodynamicsFOPT Python project
 # ---------------------------------------------------------------------
 
 # Byte-compiled / optimized / DLL files
@@ -71,7 +71,7 @@ Thumbs.db
 Desktop.ini
 
 # Project-specific cache / artifacts
-pdesolver.egg-info/
+HydrodynamicsFOPT.egg-info/
 __pycache__/
 *.pyc
 

@@ -23,7 +23,7 @@ class Hydrodynamics:
                  atol: float=1e-10):
         """
         Initialize the Hydrodynamics class which is used to solve hydrodynamics equations during a FOPT.
-        Uses the template model to approximate the EOS. Can be use for direct or inverse PTs. For direct PTs
+        Uses the template model to approximate the EOS. Can be used for direct or inverse PTs. For direct PTs
         with equal sound speeds on both sides of the wall, will use a much faster algorithm.
 
         Parameters
@@ -72,7 +72,7 @@ class Hydrodynamics:
         if cb2 == cs2 and alN > 0:
             self.fastCompute = True
         
-        # Compute the all the limiting velocities
+        # Compute all the limiting velocities
         self.findLimitingVelocities()
         
     def findLimitingVelocities(self):
@@ -137,7 +137,9 @@ class Hydrodynamics:
                 if func(self.cb)*func(self.cs) <= 0:
                     self.vSoundSpeed = optimize.root_scalar(func, bracket=(self.cb, self.cs)).root
             
-            # Fastest wall which has the BC vm=min(vw, cb)
+            # Fastest wall which has the BC vm=min(vw, cb). If none of the limiting
+            # velocities below exist, there is no solution with that BC.
+            self.vHighVmBC = self.vLowFrontWave
             if self.vJDirect is not None:
                 self.vHighVmBC = self.vJDirect
             elif self.vJInverse is not None:
@@ -423,7 +425,7 @@ class Hydrodynamics:
         if vpBounds1[0] != vpBounds1[1] and self.eqFrontWave(vm, vpBounds1[0], vw)*self.eqFrontWave(vm, vpBounds1[1], vw) <= 0:
             vp = optimize.root_scalar(lambda x: self.eqFrontWave(vm, x, vw), bracket=vpBounds1.tolist(), xtol=self.atol, rtol=self.rtol).root
         
-        # Problem with alpha_n=-0.05 and vw=0.4
+        # Otherwise, look in the second allowed region for vp
         elif vpBounds2[0] != vpBounds2[1] and self.eqFrontWave(vm, vpBounds2[0], vw)*self.eqFrontWave(vm, vpBounds2[1], vw) <= 0:
             vp = optimize.root_scalar(lambda x: self.eqFrontWave(vm, x, vw), bracket=vpBounds2.tolist(), xtol=self.atol, rtol=self.rtol).root
         
@@ -594,7 +596,7 @@ class Hydrodynamics:
     The following functions are for finding the wall velocity in LTE.
     """
     
-    def entropy(self, vw: float, sigma: Callable[[MatchingResult],float]|None=None) -> float:
+    def entropy(self, vw: float, sigma: Callable[[MatchingResult],float]|None=None) -> float|None:
         """
         Computes the entropy ratio generated at the wall.
 
@@ -603,13 +605,15 @@ class Hydrodynamics:
         vw : float
             Wall Velocity
         sigma : Callable[[MatchingResult],float] | None, optional
-            Desired entropy ratio which is substracted to the result. Must be a
+            Desired entropy ratio which is subtracted from the result. Must be a
             function taking a MatchingResult and returning a float. Can also be
             None, in which case it is set to 0. Default is None.
 
         Returns
         -------
-        float
+        float | None
+            Residual of the entropy equation, or None if no fluid solution exists
+            at this wall velocity.
         """
         if sigma is None:
             sigma = lambda x: 0
@@ -638,40 +642,50 @@ class Hydrodynamics:
         whichSolution : str, optional
             Tells the solver which solution to find. Can either be 'shock'
             (looks for solutions with shock wave), 'noShock' (looks for solutions
-            with no shock wave), or 'all' (looks for both kinds).
+            with no shock wave), or 'all' (looks for both kinds). Default is 'all'.
 
         Returns
         -------
         list[float]
             List containing all the solutions found.
         """
+        if whichSolution not in ('all', 'shock', 'noShock'):
+            raise ValueError("whichSolution must be 'all', 'shock' or 'noShock', "
+                             f"not {whichSolution!r}.")
+
         solutions = []
         sigmaNone = sigma is None
         if sigma is None:
             sigma = lambda match: 0
         eps = 1e-6
-        if self.vLowFrontWave+eps < self.vHighVmBC-eps and whichSolution in ['all', 'shock']:
+
+        def findRoot(vwMin, vwMax):
+            # Looks for a root of the entropy equation between vwMin and vwMax.
+            # entropy() returns None when no fluid solution exists at one of the
+            # end points, in which case the interval is skipped.
+            entropyMin = self.entropy(vwMin, sigma)
+            entropyMax = self.entropy(vwMax, sigma)
+            if entropyMin is None or entropyMax is None or entropyMin*entropyMax > 0:
+                return
+            solutions.append(optimize.root_scalar(self.entropy,
+                                                  bracket=(vwMin, vwMax),
+                                                  args=(sigma,)).root)
+
+        if self.vLowFrontWave+eps < self.vHighVmBC-eps and whichSolution in ('all', 'shock'):
             if self.fastCompute and sigmaNone:
-                vwDefl = self.fastFindDeflagVwLTE(sigma)
+                # Passing None lets the fast algorithm use its analytic expression.
+                vwDefl = self.fastFindDeflagVwLTE(None)
                 if vwDefl is not None:
                     solutions.append(vwDefl)
-            elif self.entropy(self.vLowFrontWave+eps, sigma) * self.entropy(self.vHighVmBC-eps, sigma) <= 0:
-                solutions.append(optimize.root_scalar(self.entropy,
-                                                      bracket=(self.vLowFrontWave+eps, self.vHighVmBC-eps),
-                                                      args=(sigma,)).root)
-        
-        if self.vLowVpBC+eps < self.vLowNoFrontWave-eps and whichSolution in ['all', 'shock']:
-            if self.entropy(self.vLowVpBC+eps, sigma) * self.entropy(self.vLowNoFrontWave-eps, sigma) <= 0:
-                solutions.append(optimize.root_scalar(self.entropy,
-                                                      bracket=(self.vLowVpBC+eps, self.vLowNoFrontWave-eps),
-                                                      args=(sigma,)).root)
-                
-        if self.vLowNoFrontWave+eps < 1-eps and whichSolution in ['all', 'noShock']:
-            if self.entropy(self.vLowNoFrontWave+eps, sigma) * self.entropy(1-eps, sigma) <= 0:
-                solutions.append(optimize.root_scalar(self.entropy,
-                                                      bracket=(self.vLowNoFrontWave+eps, 1-eps),
-                                                      args=(sigma,)).root)
-            
+            else:
+                findRoot(self.vLowFrontWave+eps, self.vHighVmBC-eps)
+
+        if self.vLowVpBC+eps < self.vLowNoFrontWave-eps and whichSolution in ('all', 'shock'):
+            findRoot(self.vLowVpBC+eps, self.vLowNoFrontWave-eps)
+
+        if self.vLowNoFrontWave+eps < 1-eps and whichSolution in ('all', 'noShock'):
+            findRoot(self.vLowNoFrontWave+eps, 1-eps)
+
         return solutions
     
     ########################################################
@@ -703,7 +717,12 @@ class Hydrodynamics:
         vm = min(vw, self.cb)
 
         if abs(self.cb2-1/3) < 1e-10 and sigma is None:
-            return 2*np.sin(np.arcsin(0.5*3**1.5*vm*(1-vm**2)*self.psiN)/3)/np.sqrt(3)
+            vp = 2*np.sin(np.arcsin(0.5*3**1.5*vm*(1-vm**2)*self.psiN)/3)/np.sqrt(3)
+            if not 0 <= vp <= vm:
+                # Happens when psiN > 1, where no solution with 0 <= vp <= vm exists
+                # (the arcsin argument can then exceed 1 and produce a NaN).
+                raise ValueError(f"No solution for vp with 0 <= vp <= vm at vw={vw}.")
+            return vp
         
         gmsq = self.gammaSq(vm)
         
@@ -746,7 +765,7 @@ class Hydrodynamics:
         vp = self.fastVpFromVw(vw, sigma)
         return self.eqFrontWave(vm, vp, vw)
     
-    def fastFindDeflagVwLTE(self, sigma: Callable[[MatchingResult],float]|None=None) -> float:
+    def fastFindDeflagVwLTE(self, sigma: Callable[[MatchingResult],float]|None=None) -> float|None:
         """
         Computes the wall velocity for deflagration in LTE using the fast algorithm. 
         If sigma is specified, finds the solutions which produce an entropy ratio sigma.
@@ -760,8 +779,9 @@ class Hydrodynamics:
 
         Returns
         -------
-        float
-        
+        float | None
+            Wall velocity, or None if no deflagration solution was found.
+
         """
         eps = 1e-6
 

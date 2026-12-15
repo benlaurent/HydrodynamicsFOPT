@@ -1,7 +1,20 @@
 import numpy as np
-import matplotlib.pyplot as plt
 from scipy import integrate, interpolate
 from dataclasses import dataclass
+
+
+def _importPyplot():
+    """
+    Imports matplotlib lazily, so that it is only required for plotting.
+    """
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as error:
+        raise ImportError(
+            "Plotting requires matplotlib, which can be installed with 'pip install matplotlib'."
+        ) from error
+    return plt
+
 
 @dataclass
 class MatchingResult():
@@ -66,6 +79,7 @@ class MatchingResult():
             self._backWaveProfile.y[2] *= self.Nm/self._backWaveProfile.y[2,0]
     
     def plotVelocity(self, derivative=0):
+        plt = _importPyplot()
         xi = np.linspace(0, 1, 1000)
         plt.plot(xi, self.velocityProfile(xi, derivative))
         plt.xlabel(r'$\xi$')
@@ -75,6 +89,7 @@ class MatchingResult():
         plt.show()
             
     def plotEnthalpy(self, derivative=0):
+        plt = _importPyplot()
         xi = np.linspace(0, 1, 1000)
         plt.plot(xi, self.enthalpyProfile(xi, derivative))
         plt.xlabel(r'$\xi$')
@@ -84,6 +99,7 @@ class MatchingResult():
         plt.show()
     
     def plotDensity(self, derivative=0):
+        plt = _importPyplot()
         xi = np.linspace(0, 1, 1000)
         plt.plot(xi, self.densityProfile(xi, derivative))
         plt.xlabel(r'$\xi$')
@@ -93,10 +109,9 @@ class MatchingResult():
         plt.show()
     
     def setSplines(self, densityNucl=1):
-        self.normalizeDensity(densityNucl)
         if self._frontWaveProfile is None and self._backWaveProfile is None:
-            print('Error: The plasma profile has not been initialized.')
-            raise 
+            raise ValueError('The plasma profile has not been initialized.')
+        self.normalizeDensity(densityNucl)
         if self._frontWaveProfile is not None:
             mask = np.append([True], np.abs(self._frontWaveProfile.y[0,1:]-self._frontWaveProfile.y[0,:-1]) > 0)
             k = 1

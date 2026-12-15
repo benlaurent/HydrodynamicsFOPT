@@ -10,9 +10,9 @@ def reflection(m1: float, m2: float, T: float, v: float, a: int=1) -> float:
     """ 
     Computes the pressure from reflected particles.
     """
-    gamma = 1/np.sqrt(1-v**2)
     if v == 1:
         return 0
+    gamma = 1/np.sqrt(1-v**2)
     if m1 == 0 and a == 0:
         return T**2*(1+v)**3*gamma**2*(2*T**2-np.exp(-gamma*m2*(1-v)/T)*(2*T**2+2*m2*T*gamma*(1-v)+m2**2*gamma**2*(1-v)**2))/(2*np.pi**2)
     if m1 > m2:
@@ -56,9 +56,9 @@ def transmission_m(m1: float, m2: float, T: float, v: float, a: int=1) -> float:
     """
     if m1 > m2:
         return -transmission_p(m2, m1, T, -v, a)
-    gamma = 1/np.sqrt(1-v**2)
     if v == 1:
         return 0
+    gamma = 1/np.sqrt(1-v**2)
     def func(k):
         c = gamma*(np.sqrt(k**2+m2**2/T**2)+v*k)
         if a != 0:

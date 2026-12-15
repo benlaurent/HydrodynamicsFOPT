@@ -1,7 +1,28 @@
-import numpy as np
-from pathlib import Path
+from __future__ import annotations
 
-from WallGo import Grid, Particle, BoltzmannBackground, BoltzmannSolver
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+if TYPE_CHECKING:
+    from WallGo import Grid, Particle
+
+
+def _importWallGo():
+    """
+    Imports WallGo lazily, so that it is only required when the functions of
+    this module are actually used.
+    """
+    try:
+        import WallGo
+    except ImportError as error:
+        raise ImportError(
+            "estimateTau requires the package WallGo, which can be installed with "
+            "'pip install WallGo' (or 'pip install HydrodynamicsFOPT[wallgo]')."
+        ) from error
+    return WallGo
+
 
 def estimateTau(file: Path, grid: Grid, particleList: list[Particle]):
     """
@@ -20,6 +41,10 @@ def estimateTau(file: Path, grid: Grid, particleList: list[Particle]):
         List of Particle object containing the properties of all the
         out-of-equilibrium species.
     """
+    WallGo = _importWallGo()
+    BoltzmannSolver = WallGo.BoltzmannSolver
+    BoltzmannBackground = WallGo.BoltzmannBackground
+
     boltzmann = BoltzmannSolver(grid, basisN='Cardinal')
     background = BoltzmannBackground(0, np.zeros(grid.M+1), np.zeros((grid.M+1,1)), grid.momentumFalloffT*np.ones(grid.M+1))
     boltzmann.setBackground(background)

@@ -83,9 +83,9 @@ class EntropyInterpolated(EntropyBase):
 
     def sigmaSingleDOF(self, i: int, matching: MatchingResult) -> float:
         """
-        Computes the entropy fraction sigma for a single DOF corresponding to 
-        the index i. See Eqs. (???) of 26xx.xxxxx.
-        Must be redefined by user.
+        Computes the entropy fraction sigma for a single DOF corresponding to
+        the index i, interpolated between the NLTE and ballistic limits.
+        See Eqs. (???) of 26xx.xxxxx.
 
         Parameters
         ----------

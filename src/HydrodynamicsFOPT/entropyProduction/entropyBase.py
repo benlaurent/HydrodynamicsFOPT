@@ -1,3 +1,5 @@
+import numbers
+
 import numpy as np
 from abc import ABC, abstractmethod
 from collections.abc import Callable
@@ -46,13 +48,13 @@ class EntropyBase(ABC):
         for mSym, mBrok in zip(massesSymmetricPhase, massesBrokenPhase):
             if callable(mSym):
                 self.mSym.append(mSym)
-            elif isinstance(mSym, float) or isinstance(mSym, int):
+            elif isinstance(mSym, numbers.Real):
                 self.mSym.append(lambda T, m=mSym: m)
             else:
                 raise ValueError('massesSymmetricPhase must only contain floats or callables.')
             if callable(mBrok):
                 self.mBrok.append(mBrok)
-            elif isinstance(mBrok, float) or isinstance(mBrok, int):
+            elif isinstance(mBrok, numbers.Real):
                 self.mBrok.append(lambda T, m=mBrok: m)
             else:
                 raise ValueError('massesBrokenPhase must only contain floats or callables.')
@@ -97,7 +99,7 @@ class EntropyBase(ABC):
         """
         Computes the entropy fraction sigma for a single DOF corresponding to 
         the index i. See Eqs. (???) of 26xx.xxxxx.
-        Must be redefined by user.
+        Must be implemented by the subclasses.
 
         Parameters
         ----------
